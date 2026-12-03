@@ -488,7 +488,7 @@ function renderQ(i){
     keep();
   });
   $app.querySelectorAll(".gh[data-g]").forEach(b=>b.onclick=()=>{ const g=+b.dataset.g; S.open[g]=!b.closest(".grp").classList.contains("open"); keep(); });
-  const kt=document.getElementById("kwToggle"); if(kt) kt.onclick=()=>{ S.kw[q.key]=!kOpen; keep(); };
+  const kt=document.getElementById("kwToggle"); if(kt) kt.onclick=()=>{ S.kw[q.key]=!kt.closest(".grp").classList.contains("open"); keep(); };
   const e=document.getElementById("etc"); if(e) e.oninput=()=>S.etc[q.key]=e.value;
   document.getElementById("prev").onclick=()=>go(i===0?"intro":i-1);
   document.getElementById("next").onclick=()=>go(i+1);
