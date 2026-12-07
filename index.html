@@ -700,7 +700,7 @@ async function generate(mode){
 
 function fitLimit(text,max){
   if(!max || text.length<=max) return text;
-  let paras=text.split(/\n{2,}/).map(p=>p.split(/(?<=[.!?…]|[😊💪🙏👍✨🔥🙌😥]) +/));
+  let paras=text.split(/\n{2,}/).map(p=>p.split(/(?<=[.!?…]|\p{Extended_Pictographic}\uFE0F?) +/u));
   const len=()=>paras.map(s=>s.join(" ")).join("\n\n").length;
   const order=[]; for(let i=1;i<paras.length-1;i++) order.push(i); order.push(0, paras.length-1);
   for(const i of order){ while(len()>max && paras[i].length>1) paras[i].pop(); }
@@ -724,6 +724,7 @@ function reviewPrompt(draft){
 - ${P.full}에 실제로 올라오는 리뷰와 비교해 튀지 않게 맞추세요: ${P.human}
 - 이 플랫폼 기준: ${P.guide}
 - 같은 단어나 문장 끝('~어요', '~했어요')이 3번 넘게 연달아 반복되면 바꾸세요. 모든 문장이 '저는'으로 시작하지 않게 하세요.
+- 문장이 마침표 뒤에 이모지가 붙은 형태('했어요.🫡', '좋아요. 😊')로 끝나면 마침표를 빼고 이모지로 끝내세요('했어요 😊'). 이모지 개수는 늘리지 마세요.
 - 길이는 원문과 비슷하게, 문단 구분은 유지하세요.
 - 설명 없이 최종 리뷰 본문만 출력하세요.
 
@@ -741,6 +742,7 @@ function humanize(t){
     .replace(/할 수 있었습니다/g,"할 수 있었어요")
     .replace(/했습니다\./g,"했어요.")
     .replace(/ — /g,", ")
+    .replace(/(?<!\.)\.[ \t]*(\p{Extended_Pictographic})/gu," $1")
     .replace(/\n{3,}/g,"\n\n")
     .trim();
 }
@@ -748,7 +750,7 @@ function buildPrompt(mode,prev){
   const c=C();
   const lenGuide=["300~400자","550~800자","900~1200자"][S.style.len];
   const toneGuide=["솔직하고 담백한 회원 말투","친근하고 편안한 말투, 일상 대화처럼","구체적이고 차분한 말투, 수업 방식과 과정을 구체적으로"][S.style.tone];
-  const emojiGuide=["이모지를 사용하지 마세요","이모지는 1~2개만 문장 끝에","이모지를 3~5개 정도 자연스럽게"][S.style.emoji];
+  const emojiGuide=["이모지를 사용하지 마세요","이모지는 1~2개만 문장 끝에 쓰되, 마침표 바로 뒤에 붙이지 말고(예: '했어요.😊' 금지) 마침표 대신 이모지로 끝내세요(예: '했어요 😊')","이모지를 3~5개 정도 자연스럽게 쓰되, 마침표 바로 뒤에 붙이지 말고(예: '했어요.😊' 금지) 마침표 대신 이모지로 끝내세요(예: '했어요 😊')"][S.style.emoji];
   const data=`${c.isBranch?`[리뷰 대상] ${WHO} 지점 리뷰 (${c.focus})`:`[담당 선생님] ${WHO} (${c.focus})`}
 [이용 서비스] ${vals("service").join(", ")}
 [운동 전 고민] ${vals("worry").join(" / ")}
@@ -919,8 +921,9 @@ function localWrite(){
   if(exFirst && out.length) out[0]=endS(S.extra.trim())+" "+out[0];
   if(st.emoji>0){
     const E=["😊","💪","🙏","👍","✨"];
-    if(st.emoji===1) out[out.length-1]+=" "+pick(["😊","💪","🙏"]);
-    else out=out.map((p,i)=>p+" "+E[(i*2+Math.floor(Math.random()*2))%E.length]);
+    const noDot=p=>p.replace(/(?<!\.)\.\s*$/,"");
+    if(st.emoji===1) out[out.length-1]=noDot(out[out.length-1])+" "+pick(["😊","💪","🙏"]);
+    else out=out.map((p,i)=>noDot(p)+" "+E[(i*2+Math.floor(Math.random()*2))%E.length]);
   }
   let txt=out.join("\n\n");
   if(tone===0) txt=txt.replace(/!/g,".");
